@@ -215,10 +215,44 @@ Progress:
   - This is training loss on rows seen once, so it is a real learning signal, but it is **not a test score**. Whether the model got better at the task is decided by the held-out test (base vs tuned, including unseen apps).
 - **Session:** the training session was left open on purpose, so a crash could have resumed. It will expire on its own; it costs nothing while idle, but holds the account's Glimmer training slot until it does.
 
-## Where things stand (2026-11-25)
+## 2026-11-29: Offline test code (free)
+
+`python main.py eval run ...` and `python main.py eval report ...` (`src/phone_agent/evaluate.py`, `src/phone_agent/score.py`).
+
+**How a run works:**
+- **Prompt:** each test step goes to a model with exactly the training prompt. A test checks this word for word.
+- **Saving:** every answer is saved as it arrives.
+- **Order:** rows go in a fixed random order, the same for both models, so a run stopped early is still a fair sample.
+- **Resuming:** a rerun skips rows already answered, so nothing is paid for twice.
+- **Spending limits:** `--limit` and `--max-minutes` cap how long a rented GPU is used, and `--max-errors` stops a broken run.
+
+**Scoring rule:** a step is correct when the action type matches and:
+- **Taps:** land inside the smallest clickable box under the human's tap. If the tap hit no clickable box, the smallest box of any kind; if there are no boxes, within 14% of the screen.
+- **Scroll:** same direction.
+- **Type and open_app:** same text after trimming spaces and case.
+- **Done:** same status.
+- **Thinking and parse failures:** text inside `<think>…</think>` is skipped. An answer that can't be parsed is wrong. Both rules apply to both models alike.
+
+**Report:**
+- Human steps overall, by test group (same apps, unseen apps, unseen categories, unseen tasks) and by action type, with the added "done" rows reported separately.
+- 95% intervals, the paired difference, and an exact McNemar test.
+- Also the looser "tap within 14%" rule many papers use, unparseable answers, and answers cut off by the token limit.
+
+**Checks:**
+- **Tests:** 26 new, 83 in total.
+- **Full dry run on all 9,987 real test rows with stand-in models:**
+  - A stand-in that always gives the human's action scored **100.0%**. So every human tap lands inside its target box, and the labels and scoring agree.
+  - A stand-in that is right about 70% of the time scored 71.7%, and the report correctly flagged the gap as far beyond chance.
+  - Took seconds and cost $0.
+
+**Facts for the paid run** (from the cookbook docs):
+- A tuned LoRA needs a dedicated deployment; Fireworks has no pay-per-token option for it.
+- It is queried as `model="<full model path>#<full deployment path>"` at `/inference/v1/chat/completions`.
+- A deployment bills by GPU-second while it is up, even with no traffic, so it is deleted right after use.
+
+## Where things stand (2026-11-29)
 
 - **Training is finished.** The tuned adapter `glimmer-android-sft-20261123-1530` is in the account.
-- **Money spent:** $0. All training fell under the free offer.
-- **Next: the offline test (paid).** Base vs tuned step accuracy on the held-out AndroidControl test split (9,987 rows; 8,444 human steps), including unseen apps, with a paired McNemar test. It needs:
-  1. the test code: running both models, parsing answers, and scoring taps against the target boxes;
-  2. a cost estimate on a rented full-precision (BF16) GPU and the user's approval before any spending.
+- **The offline test code is finished and checked** (step A, free).
+- **Money spent:** $0.
+- **Next: step B, the paid offline test.** Base vs tuned on the 9,987 test rows on rented full-precision (BF16) GPUs. It needs the user's approval and budget first.

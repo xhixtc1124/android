@@ -6,6 +6,7 @@ Usage:
     python main.py convert steps|sft ...   build data from AndroidControl (see phone_agent/convert.py)
     python main.py render-check            free local test: rows -> Glimmer tokens, checks image/answer/length
     python main.py train overfit|speed     free trial training runs on Fireworks (see phone_agent/train.py)
+    python main.py eval run|report ...     offline test: base vs tuned on held-out steps (see phone_agent/evaluate.py)
 """
 
 import sys
@@ -28,8 +29,12 @@ def _in_project_env() -> bool:
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] in (["check"], ["sessions"], ["convert"], ["render-check"], ["train"]) and not _in_project_env():
+    if argv[:1] in (["check"], ["sessions"], ["convert"], ["render-check"], ["train"], ["eval"]) and not _in_project_env():
         return 1
+    if argv[:1] == ["eval"]:
+        from phone_agent import evaluate
+
+        return evaluate.main(argv[1:])
     if argv[:1] == ["train"]:
         from phone_agent import train
 
