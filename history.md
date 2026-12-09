@@ -250,9 +250,32 @@ Progress:
 - It is queried as `model="<full model path>#<full deployment path>"` at `/inference/v1/chat/completions`.
 - A deployment bills by GPU-second while it is up, even with no traffic, so it is deleted right after use.
 
-## Where things stand (2026-11-29)
+## 2026-12-08: Disk clean-up (free)
+
+Training is done, so the training-only data was deleted to free space. The project went from **67 GB to 2.6 GB**.
+
+**Deleted:**
+- The original download: 20 TFRecord files, 47 GB.
+- The training file `sft/train.jsonl` (10.9 GB).
+- The training screenshots: 13,594 demo folders, 8.1 GB.
+
+**Kept:**
+- The test and validation screenshots (1.1 GB).
+- The row lists for every split, including train (119 MB), so the write-up can still count training apps and steps.
+- The split files `splits.json` and `test_subsplits.json`.
+- Run logs.
+
+**Checks after deleting:**
+- All 9,987 test and 827 validation screenshots are present.
+- The stand-in dry run still scores 100% on all test rows.
+- All 83 tests pass.
+
+**Trade-off:** retraining or re-converting the data would need the public download again (47 GB) and the ~15-minute conversion. `python main.py train` and `render-check` won't work until then. Neither is planned.
+
+## Where things stand (2026-12-08)
 
 - **Training is finished.** The tuned adapter `glimmer-android-sft-20261123-1530` is in the account.
 - **The offline test code is finished and checked** (step A, free).
+- **Training-only data deleted** to free disk space; the test data is kept.
 - **Money spent:** $0.
 - **Next: step B, the paid offline test.** Base vs tuned on the 9,987 test rows on rented full-precision (BF16) GPUs. It needs the user's approval and budget first.
